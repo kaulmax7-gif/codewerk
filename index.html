@@ -155,6 +155,9 @@ footer #stMsg{margin-left:auto}
 .fsel button{min-height:32px;padding:0 10px;font-size:13px}
 .fsel button.on{background:var(--acc);color:var(--accInk);border-color:transparent;font-weight:700}
 .fsel .ghostdanger{color:var(--err)}
+.fsel .zoomInfo{margin-left:auto;font-size:12px;color:var(--mute)}
+.main.running #designer{grid-template-columns:minmax(0,1fr)}
+.main.running #designer .insp,.main.running #designer .palette{display:none}
 .fmenu{display:flex;gap:2px;height:26px;padding:0 4px;background:#fafbfc;border-bottom:1px solid #c9cfd8;font:13px "Segoe UI",Inter,system-ui,sans-serif;color:#1b1b1b;position:relative;z-index:3}
 .mtop{position:relative;padding:4px 10px;cursor:default;user-select:none;border-radius:4px}
 .mtop:hover{background:#e3e9f2}
@@ -1997,6 +2000,7 @@ let worker = null, pyWorker = null, running = false, t0 = 0;
 
 function setRunning(on) {
   running = on; $("runBtn").hidden = on; $("stopBtn").hidden = !on; document.querySelector(".main").classList.toggle("running", on);
+  if (!designer.hidden) requestAnimationFrame(fitDesign);
   document.getElementById("status").classList.toggle("busy", on);
 }
 function finish(bad) {
@@ -2282,14 +2286,25 @@ function renderDesigner() {
   const f = cur(), frm = curForm(f), F = frm.comps[0];
   if (!frm.comps.some(c => c.name === selName)) selName = F.name;
   const tabs = forms(f).map((x, i) => `<button type="button" data-fi="${i}" class="${i === curIdx(f) ? "on" : ""}">${esc(x.comps[0].name)}</button>`).join("");
-  cw.innerHTML = `<div class="fsel"><span>Fenster:</span>${tabs}<button type="button" data-fadd>+ Fenster</button>${curIdx(f) > 0 ? `<button type="button" data-fdel class="ghostdanger">Fenster löschen</button>` : ""}</div>` + winHTML(F.name, false);
+  cw.innerHTML = `<div class="fsel"><span>Fenster:</span>${tabs}<button type="button" data-fadd>+ Fenster</button>${curIdx(f) > 0 ? `<button type="button" data-fdel class="ghostdanger">Fenster löschen</button>` : ""}<span class="zoomInfo"></span></div>` + winHTML(F.name, false);
   const win = cw.querySelector(".fwin"); win.classList.add("design");
   paintWin(win, F, frm.comps.find(c => c.type === "MainMenu"), false);
   const cl = win.querySelector(".fclient");
   for (const c of frm.comps.slice(1)) { const el = document.createElement("div"); el.dataset.n = c.name; paint(el, c, false); cl.appendChild(el); }
   const frh = document.createElement("div"); frh.className = "frh"; frh.dataset.fr = "1"; cl.appendChild(frh);
-  markSel(); renderInspector();
+  markSel(); renderInspector(); fitDesign();
 }
+// Formular im Designer automatisch verkleinern, wenn der Platz nicht reicht
+let dScale = 1;
+function fitDesign() {
+  const win = cw.querySelector(".fwin"); if (!win) return;
+  win.style.zoom = "";
+  const avail = cw.clientWidth - 40, w = win.offsetWidth;
+  dScale = w > avail && avail > 0 ? Math.max(0.35, avail / w) : 1;
+  if (dScale < 1) win.style.zoom = dScale;
+  const z = cw.querySelector(".zoomInfo"); if (z) z.textContent = dScale < 1 ? `Ansicht ${Math.round(dScale * 100)} %` : "";
+}
+new ResizeObserver(() => { if (!designer.hidden && !drag) fitDesign(); }).observe(cw);
 function markSel() {
   cw.querySelectorAll(".fc").forEach(el => { const on = el.dataset.n === selName; el.classList.toggle("sel", on); el.querySelector(".rh")?.remove(); if (on && !CT[el.dataset.t].nv) { const h = document.createElement("div"); h.className = "rh"; el.appendChild(h); } });
 }
@@ -2332,14 +2347,14 @@ cw.addEventListener("pointerdown", e => {
 const snap = v => Math.round(v / 4) * 4;
 cw.addEventListener("pointermove", e => {
   if (!drag) return;
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y, p = drag.c.props;
+  const dx = (e.clientX - drag.x) / dScale, dy = (e.clientY - drag.y) / dScale, p = drag.c.props;
   if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
   if (drag.mode === "move") { p.left = Math.max(0, snap(drag.l + dx)); p.top = Math.max(0, snap(drag.t + dy)); }
   else if (drag.mode === "size") { p.width = Math.max(12, snap(drag.w + dx)); p.height = Math.max(12, snap(drag.h + dy)); }
   else { p.width = Math.max(120, snap(drag.w + dx)); p.height = Math.max(80, snap(drag.h + dy)); paintWin(cw.querySelector(".fwin"), drag.c, curForm(cur()).comps.find(c => c.type === "MainMenu"), false); updInspNums(); return; }
   paint(drag.el, drag.c, false); markSel(); updInspNums();
 });
-cw.addEventListener("pointerup", () => { if (drag && (drag.moved || drag.mode === "form")) commitDesign(false); drag = null; });
+cw.addEventListener("pointerup", () => { const wasForm = drag && drag.mode === "form"; if (drag && (drag.moved || drag.mode === "form")) commitDesign(false); drag = null; if (wasForm) fitDesign(); });
 cw.addEventListener("dblclick", e => {
   const f = cur(), el = e.target.closest(".fc");
   if (!el) { if (cw.querySelector(".fclient")?.contains(e.target)) gotoEvent(curForm(f).comps[0], "OnCreate"); return; }
@@ -2529,7 +2544,16 @@ function paintRtWin(F) {
   paintWin(win, F, menu, true);
   win.style.display = F.props.visible ? "" : "none";
   if (F.props.visible && !F.main) win.style.zIndex = ++rt.z;
+  fitRtWin(win);
 }
+function fitRtWin(win) {
+  win.style.zoom = "";
+  if (win.style.display === "none") return;
+  const avail = host.clientWidth - 32, w = win.offsetWidth;
+  const z = w > avail && avail > 0 ? Math.max(0.35, avail / w) : 1;
+  win.dataset.z = z; if (z < 1) win.style.zoom = z;
+}
+new ResizeObserver(() => { if (rt) Object.values(rt.wins).forEach(fitRtWin); }).observe(host);
 // Bedienung im laufenden Formular
 host.addEventListener("click", e => {
   if (!rt) return;
@@ -2559,7 +2583,7 @@ host.addEventListener("change", e => {
 // Fenster an der Titelleiste verschieben
 let wdrag = null;
 host.addEventListener("pointerdown", e => { const bar = e.target.closest(".fbar"); if (!bar || e.target.closest("button") || !rt) return; const win = bar.parentElement; wdrag = { win, x: e.clientX, y: e.clientY, l: win.offsetLeft, t: win.offsetTop }; win.style.zIndex = ++rt.z; bar.setPointerCapture(e.pointerId); });
-host.addEventListener("pointermove", e => { if (!wdrag) return; wdrag.win.style.left = Math.max(0, wdrag.l + e.clientX - wdrag.x) + "px"; wdrag.win.style.top = Math.max(0, wdrag.t + e.clientY - wdrag.y) + "px"; });
+host.addEventListener("pointermove", e => { if (!wdrag) return; const z = +wdrag.win.dataset.z || 1; wdrag.win.style.left = Math.max(0, wdrag.l + (e.clientX - wdrag.x) / z) + "px"; wdrag.win.style.top = Math.max(0, wdrag.t + (e.clientY - wdrag.y) / z) + "px"; });
 host.addEventListener("pointerup", () => { wdrag = null; });
 function pump() {
   if (!rt || rt.busy || !rt.queue.length || !worker) return;
