@@ -1742,8 +1742,16 @@ menu.addEventListener("click", e => {
   if (e.target.closest("button")) toggleMenu(false);
 });
 $("findBtn").onclick = () => openFind();
-$("dlBtn").onclick = () => {
+let claudeDl;
+if (window.claude && typeof window.claude.use === "function") claudeDl = window.claude.use("downloads").catch(() => null);
+$("dlBtn").onclick = async () => {
   const f = cur(); if (!isForm(f) || f.view !== "design") f.code = ta.value;
+  if (claudeDl) {
+    const d = await claudeDl;
+    if (!d) { status("Herunterladen geht hier nicht – nutze „Code kopieren“"); return; }
+    try { await d.save({ filename: f.name, data: f.code }); status(`${f.name} gespeichert`); } catch (err) { status("Herunterladen abgebrochen"); }
+    return;
+  }
   try {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([f.code], { type: "text/plain;charset=utf-8" })); a.download = f.name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); status(`${f.name} wird heruntergeladen`);
