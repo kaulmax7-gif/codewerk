@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Lernwerk</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside id="seitenleiste">
+    <div class="marke">
+      <span class="logo">L</span>
+      <div>
+        <strong>Lernwerk</strong>
+        <small>Probetests aus deinen Mitschriften</small>
+      </div>
+    </div>
+    <div class="leisten-titel">Meine Kurse</div>
+    <nav id="kursliste"></nav>
+    <button id="btn-neuer-kurs" class="btn btn-leise breit">+ Neuer Kurs</button>
+    <div class="leisten-fuss">
+      <button id="btn-einstellungen" class="btn btn-leise breit">⚙ Einstellungen</button>
+    </div>
+  </aside>
+
+  <main id="inhalt"></main>
+
+  <div id="laden" class="ueberlagerung versteckt" role="status" aria-live="polite">
+    <div class="laden-karte">
+      <div class="spinner"></div>
+      <h3 id="laden-titel">Einen Moment …</h3>
+      <p id="laden-text"></p>
+    </div>
+  </div>
+
+  <div id="meldung" class="meldung versteckt" role="alert"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
