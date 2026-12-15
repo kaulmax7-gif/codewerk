@@ -12,10 +12,13 @@ Eine Programmierumgebung, die komplett im Browser läuft – auf PC, iPad und Ha
 - **HTML** mit Live-Vorschau
 
 ## Funktionen
-- Editor mit Syntaxhervorhebung, Zeilennummern und automatischem Einrücken
+- Editor mit Syntaxhervorhebung, Zeilennummern, automatischem Einrücken und Klammern
+- Eingaben werden während des Programms abgefragt (`readln`, `input()`, `cin`, `io.read`)
 - Deutsche Fehlermeldungen mit markierter Zeile
-- Eingabefeld für `readln`, `input()`, `cin` und `io.read`
+- Suchen & Ersetzen, Kommentare umschalten (Strg+/), Rückgängig-Tasten fürs iPad
+- Schriftgröße und helles/dunkles Design einstellbar
+- Pascal mit Records, `with`, Aufzählungstypen, Konstanten-Arrays, `Format`, `Str`/`Val`
 - Beispiele für jede Sprache
-- Alle Dateien werden automatisch im Browser gespeichert
+- Dateien öffnen und herunterladen; alles wird automatisch im Browser gespeichert
 
 Die gesamte App steckt in einer einzigen Datei: `index.html`.
