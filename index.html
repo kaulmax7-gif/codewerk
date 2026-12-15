@@ -2367,7 +2367,7 @@ end;
     ["Label", "Label1", { caption: "", left: 92, top: 24, width: 176, height: 40 }],
     ["Button", "Button1", { caption: "OK", left: 168, top: 118, width: 96, height: 32 }, { OnClick: "Button1Click" }],
   ] }]) });
-if (store.fresh) { delete store.fresh; store.files.unshift(FORM_EX[0].make()); store.active = 0; }
+if (store.fresh) { delete store.fresh; store.active = 0; }
 
 openFile(store.active || 0);
 }
